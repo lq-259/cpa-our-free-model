@@ -16,10 +16,24 @@
   let modelPrefix = 'ofm/';
   let updater;
 
+  function isPrivateNetworkHostname(name) {
+    const host = String(name || '').replace(/^\[|\]$/g, '').toLowerCase();
+    if (['localhost', '127.0.0.1', '::1'].includes(host)) return true;
+    if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    const rfc1918 = host.match(/^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+    if (rfc1918 && Number(rfc1918[1]) >= 16 && Number(rfc1918[1]) <= 31) return true;
+    if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+    if (/^(fc|fd)[0-9a-f]{2}:/.test(host)) return true;
+    if (/^fe80:/.test(host)) return true;
+    return host.endsWith('.local') || host.endsWith('.lan');
+  }
+
   function authorize() {
     if (!key.value.trim()) throw new Error('请先填写 CPA 管理密钥。');
-    if (location.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-      throw new Error('远程管理需要 HTTPS。请启用域名 TLS，或通过 SSH 转发后的 localhost 访问。');
+    if (location.protocol !== 'https:' && !isPrivateNetworkHostname(location.hostname)) {
+      throw new Error('远程管理需要 HTTPS。请启用域名 TLS，或通过本机 / 局域网地址访问。');
     }
   }
   async function managementFetch(version, path, method = 'GET', body, signal) {
